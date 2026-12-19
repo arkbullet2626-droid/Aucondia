@@ -373,7 +373,7 @@ where
                 }
             }
 
-            for (frame, lr) in data.chunks_exact_mut(channels).zip(buf.chunks_exact(2)) {
+            for (frame, lr) in data.chunks_exact_mut(channels).zip(buf.as_chunks::<2>().0) {
                 if channels == 1 {
                     frame[0] = T::from_sample((lr[0] + lr[1]) * 0.5);
                 } else {

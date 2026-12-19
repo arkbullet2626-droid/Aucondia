@@ -261,7 +261,7 @@ impl Equalizer {
     /// Output is clamped to [-1, 1]; returns how many samples had to be clamped (clipping).
     pub fn process_stereo(&mut self, buf: &mut [f32]) -> u32 {
         let mut clipped = 0u32;
-        for frame in buf.chunks_exact_mut(2) {
+        for frame in buf.as_chunks_mut::<2>().0 {
             for (ch, sample) in frame.iter_mut().enumerate() {
                 let mut x = *sample as f64 * self.preamp;
                 for i in 0..self.active {
