@@ -1,0 +1,17 @@
+[workspace]
+resolver = "2"
+members = ["crates/aucondia-dsp", "crates/aucondia-engine"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+authors = ["Opifex Studios"]
+repository = "https://github.com/arkbullet2626-droid/aucondia"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true
+panic = "abort"

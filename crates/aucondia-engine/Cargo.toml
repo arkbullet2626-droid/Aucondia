@@ -1,0 +1,18 @@
+[package]
+name = "aucondia-engine"
+description = "Aucondia audio engine (milestone 1: command-line EQ proof)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[[bin]]
+name = "aucondia-engine"
+path = "src/main.rs"
+
+[dependencies]
+aucondia-dsp = { path = "../aucondia-dsp" }
+cpal = "0.18"
+ringbuf = "0.6"
+serde_json = "1"
+anyhow = "1"

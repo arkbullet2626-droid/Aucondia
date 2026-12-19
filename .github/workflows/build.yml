@@ -1,0 +1,70 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: Test and build (Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Lint
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Test
+        run: cargo test --workspace
+      - name: Build release exe
+        run: cargo build --release -p aucondia-engine
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aucondia-engine-windows
+          path: target/release/aucondia-engine.exe
+          if-no-files-found: error
+
+  release:
+    name: Publish release when the version changes
+    needs: windows
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: aucondia-engine-windows
+          path: dist
+      - name: Read version from Cargo.toml
+        id: ver
+        run: |
+          v=$(grep -m1 '^version *= *"' Cargo.toml | sed -E 's/.*"(.*)".*/\1/')
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "Version: $v"
+      - name: Create release (skipped if this version already exists)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ steps.ver.outputs.version }}
+        run: |
+          if gh release view "v$V" >/dev/null 2>&1; then
+            echo "Release v$V already exists, nothing to do."
+            exit 0
+          fi
+          mv dist/aucondia-engine.exe "dist/Aucondia-Engine-v$V.exe"
+          notes="docs/release-notes/v$V.md"
+          [ -f "$notes" ] || { echo "Aucondia v$V" > /tmp/notes.md; notes=/tmp/notes.md; }
+          pre=""
+          case "$V" in 0.*) pre="--prerelease";; esac
+          gh release create "v$V" "dist/Aucondia-Engine-v$V.exe" \
+            --target "$GITHUB_SHA" --title "Aucondia v$V" --notes-file "$notes" $pre
